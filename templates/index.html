@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GFC Financial AI Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink:       #1a1a2e;
+      --ink2:      #2d3561;
+      --surface:   #f5f4f0;
+      --card:      #ffffff;
+      --border:    #e2e0d8;
+      --accent:    #1d5fbe;
+      --accent-lt: #e8f0fb;
+      --green:     #1a7a45;
+      --red:       #b91c1c;
+      --muted:     #6b6b6b;
+      --rule:      #e2e0d8;
+    }
+    html, body { height: 100%; }
+    body { font-family: 'Inter', sans-serif; background: var(--surface); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* HEADER */
+    header { background: var(--ink); color: #fff; padding: 0 40px; height: 60px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; border-bottom: 3px solid var(--accent); }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-mark { width: 32px; height: 32px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .logo h1 { font-family: 'Libre Baskerville', serif; font-size: 1.1rem; color: #fff; }
+    .logo p { font-size: 0.68rem; color: rgba(255,255,255,0.5); letter-spacing: 0.1em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+    .htags { display: flex; gap: 8px; }
+    .htag { font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; padding: 4px 10px; border-radius: 4px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.12); }
+
+    /* LAYOUT */
+    .layout { flex: 1; display: flex; max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px; gap: 20px; }
+
+    /* SIDEBAR */
+    .sidebar { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .panel-title { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+
+    /* Company rows */
+    .co-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 6px; cursor: pointer; transition: background 0.15s; margin-bottom: 2px; }
+    .co-item:hover { background: var(--accent-lt); }
+    .co-item .ticker { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 500; color: var(--accent); width: 34px; flex-shrink: 0; padding-top: 1px; }
+    .co-item .info .name { font-size: 0.85rem; font-weight: 500; color: var(--ink); }
+    .co-item .info .sub { font-size: 0.68rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+
+    /* Metric chips */
+    .chip { display: inline-block; font-size: 0.7rem; padding: 4px 9px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--ink2); cursor: pointer; margin: 3px 2px; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; }
+    .chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Quick queries */
+    .qbtn { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 7px 10px; font-size: 0.78rem; color: var(--muted); cursor: pointer; border-radius: 0 4px 4px 0; transition: all 0.15s; font-family: 'Inter', sans-serif; line-height: 1.4; margin-bottom: 2px; }
+    .qbtn:hover { border-left-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+
+    /* DATA NOTE */
+    .data-note { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 10px 12px; font-size: 0.72rem; color: #92650a; line-height: 1.55; font-family: 'JetBrains Mono', monospace; }
+    .data-note strong { display: block; margin-bottom: 3px; color: #78450a; }
+
+    /* CHAT */
+    .chat-wrap { flex: 1; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .chat-hdr { padding: 13px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #fafaf8; }
+    .chat-hdr-l { display: flex; align-items: center; gap: 8px; }
+    .ondot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 2px rgba(34,197,94,0.2); }
+    .chat-hdr-title { font-size: 0.85rem; font-weight: 600; }
+    .chat-hdr-sub { font-size: 0.7rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    /* MESSAGES */
+    #msgs { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    #msgs::-webkit-scrollbar { width: 4px; }
+    #msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .welcome { background: linear-gradient(135deg, #1a1a2e, #1d5fbe); border-radius: 8px; padding: 20px 22px; color: #fff; }
+    .welcome h2 { font-family: 'Libre Baskerville', serif; font-size: 1rem; margin-bottom: 6px; }
+    .welcome p { font-size: 0.82rem; color: rgba(255,255,255,0.75); line-height: 1.6; }
+    .welcome .ex { margin-top: 10px; padding: 10px 14px; background: rgba(255,255,255,0.1); border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: rgba(255,255,255,0.85); line-height: 1.8; }
+
+    .msg { display: flex; flex-direction: column; gap: 3px; animation: up 0.22s ease both; }
+    @keyframes up { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+    .msg.user { align-items: flex-end; }
+    .msg.bot  { align-items: flex-start; }
+    .msg-lbl { font-size: 0.63rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; color: var(--muted); padding: 0 4px; }
+
+    .bubble { max-width: 78%; padding: 12px 16px; border-radius: 8px; font-size: 0.875rem; line-height: 1.72; border: 1px solid; white-space: pre-line; }
+    .bubble.user { background: var(--ink); color: #fff; border-color: var(--ink2); border-bottom-right-radius: 2px; }
+    .bubble.bot  { background: #fafaf8; color: var(--ink); border-color: var(--border); border-bottom-left-radius: 2px; }
+
+    /* Highlights */
+    .bubble .val { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+    .bubble .pos { color: var(--green); font-weight: 500; }
+    .bubble .neg { color: var(--red);   font-weight: 500; }
+    .bubble .co  { font-weight: 600; }
+
+    /* Typing */
+    .typing { display: flex; gap: 5px; align-items: center; padding: 13px 16px; background: #fafaf8; border: 1px solid var(--border); border-radius: 8px; border-bottom-left-radius: 2px; }
+    .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: db 1.3s infinite; }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .30s; }
+    @keyframes db { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-5px);opacity:1} }
+
+    /* INPUT */
+    .input-bar { padding: 12px 16px; border-top: 1px solid var(--border); background: #fafaf8; }
+    .input-row { display: flex; gap: 8px; align-items: center; background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 4px 4px 4px 14px; transition: border-color 0.2s; }
+    .input-row:focus-within { border-color: var(--accent); }
+    #query { flex: 1; border: none; outline: none; font-family: 'Inter', sans-serif; font-size: 0.875rem; color: var(--ink); background: transparent; padding: 8px 0; }
+    #query::placeholder { color: #aaa; }
+    .send-btn { width: 38px; height: 38px; border-radius: 6px; border: none; background: var(--accent); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.1s; flex-shrink: 0; }
+    .send-btn:hover  { background: var(--ink2); }
+    .send-btn:active { transform: scale(0.94); }
+    .input-hint { font-size: 0.67rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 6px; }
+
+    @media (max-width: 780px) {
+      .layout { flex-direction: column; padding: 12px; }
+      .sidebar { width: 100%; }
+      header { padding: 0 16px; }
+      .htags { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">📊</div>
+    <div>
+      <h1>GFC Financial AI</h1>
+      <p>10-K Data · SEC EDGAR</p>
+    </div>
+  </div>
+  <div class="htags">
+    <span class="htag">● Online</span>
+    <span class="htag">USD Millions</span>
+    <span class="htag">SEC 10-K Filings</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="panel">
+      <div class="panel-title">Companies</div>
+      <div class="co-item" onclick="insert('Apple ')">
+        <span class="ticker">AAPL</span>
+        <div class="info">
+          <div class="name">Apple Inc.</div>
+          <div class="sub">FY2023–FY2025</div>
+        </div>
+      </div>
+      <div class="co-item" onclick="insert('Microsoft ')">
+        <span class="ticker">MSFT</span>
+        <div class="info">
+          <div class="name">Microsoft Corp.</div>
+          <div class="sub">FY2022–FY2025</div>
+        </div>
+      </div>
+      <div class="co-item" onclick="insert('Tesla ')">
+        <span class="ticker">TSLA</span>
+        <div class="info">
+          <div class="name">Tesla Inc.</div>
+          <div class="sub">FY2022–FY2025</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Metrics</div>
+      <span class="chip" onclick="insert('revenue')">Revenue</span>
+      <span class="chip" onclick="insert('net income')">Net Income</span>
+      <span class="chip" onclick="insert('assets')">Assets</span>
+      <span class="chip" onclick="insert('liabilities')">Liabilities</span>
+      <span class="chip" onclick="insert('cash flow')">Cash Flow</span>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Example Queries</div>
+      <button class="qbtn" onclick="ask('What was Apple net income in 2024?')">Apple net income 2024</button>
+      <button class="qbtn" onclick="ask('What was Microsoft revenue in 2025?')">Microsoft revenue 2025</button>
+      <button class="qbtn" onclick="ask('Did Tesla net income increase in 2024?')">Tesla net income trend 2024</button>
+      <button class="qbtn" onclick="ask('Compare Apple and Microsoft revenue in 2024')">Compare revenue 2024</button>
+      <button class="qbtn" onclick="ask('Whose net income was higher in 2025?')">Highest net income 2025</button>
+      <button class="qbtn" onclick="ask('What was Tesla cash flow in 2023?')">Tesla cash flow 2023</button>
+      <button class="qbtn" onclick="ask('Did Microsoft assets grow in 2025?')">Microsoft assets trend 2025</button>
+      <button class="qbtn" onclick="ask('Compare Tesla and Microsoft liabilities in 2023')">Liabilities comparison 2023</button>
+    </div>
+
+    <div class="data-note">
+      <strong>⚠ Data Coverage</strong>
+      Apple: FY2023–2025 only<br>
+      Microsoft & Tesla: FY2022–2025<br>
+      Source: SEC EDGAR 10-K Filings
+    </div>
+
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-wrap">
+    <div class="chat-hdr">
+      <div class="chat-hdr-l">
+        <div class="ondot"></div>
+        <span class="chat-hdr-title">GFC Financial AI Assistant</span>
+      </div>
+      <span class="chat-hdr-sub">Rule-based engine · CSV retrieval</span>
+    </div>
+
+    <div id="msgs">
+      <div class="welcome">
+        <h2>GFC Financial Intelligence Bot</h2>
+        <p>
+          Ask me about <strong>Apple</strong>, <strong>Microsoft</strong>, or
+          <strong>Tesla</strong> — powered by real 10-K SEC filings data.
+          I can retrieve revenue, net income, assets, liabilities, and cash flow,
+          and show year-over-year trends and comparisons.
+        </p>
+        <div class="ex">
+          "What was Apple's net income in 2024?"<br>
+          "Did Microsoft's revenue increase in 2025?"<br>
+          "Compare Apple and Tesla net income in 2024"<br>
+          "Whose revenue was higher in 2025?"
+        </div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-row">
+        <input id="query" type="text" placeholder="Ask about Apple, Microsoft, or Tesla financials..." autocomplete="off"/>
+        <button class="send-btn" onclick="sendMsg()" title="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter to send · Apple FY2023–25 · Microsoft & Tesla FY2022–25 · All figures USD Millions</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const msgsEl = document.getElementById('msgs');
+
+  function scroll() { msgsEl.scrollTop = msgsEl.scrollHeight; }
+
+  function highlight(text) {
+    text = text.replace(/\$[\d,]+(?:\.\d+)?\s*(?:billion|million)/gi,
+      m => `<span class="val">${m}</span>`);
+    text = text.replace(/([+-]\d+\.\d+%)/g,
+      (m, p) => p.startsWith('+') ? `<span class="pos">${m}</span>` : `<span class="neg">${m}</span>`);
+    text = text.replace(/\b(increased|grew|growth|positive|rise)\b/gi,
+      m => `<span class="pos">${m}</span>`);
+    text = text.replace(/\b(decreased|fell|decline|drop|headwinds)\b/gi,
+      m => `<span class="neg">${m}</span>`);
+    ['Apple','Microsoft','Tesla'].forEach(c =>
+      text = text.replace(new RegExp(`\\b${c}\\b`, 'g'), m => `<span class="co">${m}</span>`)
+    );
+    return text;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function addMsg(text, role) {
+    const wrap = document.createElement('div');
+    wrap.className = `msg ${role}`;
+    const lbl = document.createElement('div');
+    lbl.className = 'msg-lbl';
+    lbl.textContent = role === 'bot' ? 'GFC Assistant' : 'You';
+    const bub = document.createElement('div');
+    bub.className = `bubble ${role}`;
+    bub.innerHTML = role === 'bot' ? highlight(text) : esc(text);
+    wrap.appendChild(lbl);
+    wrap.appendChild(bub);
+    msgsEl.appendChild(wrap);
+    scroll();
+  }
+
+  function showTyping() {
+    const row = document.createElement('div');
+    row.className = 'msg bot'; row.id = 'typ';
+    const lbl = document.createElement('div');
+    lbl.className = 'msg-lbl'; lbl.textContent = 'GFC Assistant';
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.innerHTML = '<span></span><span></span><span></span>';
+    row.appendChild(lbl); row.appendChild(t);
+    msgsEl.appendChild(row); scroll();
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typ');
+    if (el) el.remove();
+  }
+
+  async function sendMsg() {
+    const inp = document.getElementById('query');
+    const q = inp.value.trim();
+    if (!q) return;
+    addMsg(q, 'user');
+    inp.value = '';
+    showTyping();
+    try {
+      const res  = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await res.json();
+      removeTyping();
+      addMsg(data.response, 'bot');
+    } catch {
+      removeTyping();
+      addMsg('Connection error — make sure the Flask server is running on port 5000.', 'bot');
+    }
+  }
+
+  function insert(t) {
+    const el = document.getElementById('query');
+    el.value += t; el.focus();
+  }
+
+  function ask(t) {
+    document.getElementById('query').value = t;
+    sendMsg();
+  }
+
+  document.getElementById('query').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendMsg();
+  });
+</script>
+</body>
+</html>

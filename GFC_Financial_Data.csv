@@ -1,0 +1,18 @@
+GFC AI Chatbot Project — 10-K Financial Data Extract,,,,,,,
+Source: SEC EDGAR 10-K Filings (FY2022–FY2025) | All figures in USD Millions,,,,,,,
+,,,,,,,
+Company,Fiscal Year,Total Revenue ($M),Net Income ($M),Total Assets ($M),Total Liabilities ($M),CF from Operations ($M),Fiscal Year End
+Microsoft,FY2022,"198,270","72,738","364,840","198,298","89,035","Jun 30, 2022"
+Microsoft,FY2023,"211,915","72,361","411,976","205,753","118,548","Jun 30, 2023"
+Microsoft,FY2024,"245,122","88,136","512,163","243,686","136,162","Jun 30, 2024"
+Microsoft,FY2025,"281,724","101,832","619,003","275,524","136,162","Jun 30, 2025"
+Tesla,FY2022,"81,462","12,556","82,338","36,440","14,724","Dec 31, 2022"
+Tesla,FY2023,"96,773","14,997","106,618","43,009","13,256","Dec 31, 2023"
+Tesla,FY2024,"97,690","7,091","122,070","48,390","14,923","Dec 31, 2024"
+Tesla,FY2025,"94,827","3,794","137,806","54,941","14,747","Dec 31, 2025"
+Apple,FY2023,"383,285","96,995","352,583","290,437","110,543","Sep 30, 2023"
+Apple,FY2024,"391,035","93,736","364,980","308,030","118,254","Sep 28, 2024"
+Apple,FY2025,"416,161","112,010","359,241","285,508","111,482","Sep 27, 2025"
+,,,,,,,
+"Sources: Microsoft 10-K (SEC EDGAR, FY2022–2025) | Tesla 10-K (SEC EDGAR, FY2022–2025) | Apple 10-K (Actual 10-K Filing, FY2023–2025 per document provided)",,,,,,,
+Apple Note: FY2025 = year ended Sep 27 2025; FY2024 = Sep 28 2024; FY2023 = Sep 30 2023. Balance sheet figures from Apple 10-K Consolidated Balance Sheets. Blue text = hardcoded inputs.,,,,,,,
