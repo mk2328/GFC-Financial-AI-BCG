@@ -9,9 +9,10 @@ def home():
 
 @app.route('/ask', methods=['POST'])
 def ask():
-    user_query = request.json.get('query')
-    response = get_response(user_query)
-    return jsonify({"response": response})
+    user_query = request.json.get('query', '')
+    result = get_response(user_query)
+    # result is now a dict: { text, charts, dashboard }
+    return jsonify(result)
 
 if __name__ == '__main__':
     app.run(debug=True)

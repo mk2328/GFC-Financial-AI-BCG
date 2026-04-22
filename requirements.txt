@@ -1,0 +1,197 @@
+# 📊 GFC Financial AI Assistant
+
+A conversational AI chatbot for analyzing **Apple**, **Microsoft**, and **Tesla** financial data from SEC 10-K filings. Ask questions in plain English and get instant answers with interactive charts in a popup modal.
+
+---
+
+## ✨ Features
+
+- 💬 **Natural language queries** — ask about revenue, net income, assets, liabilities, and cash flow
+- 📈 **Interactive charts** — bar, line, and doughnut charts rendered via Chart.js
+- 🪟 **Popup modal** — all charts open in a clean popup, keeping the main UI uncluttered
+- 🔍 **Comparison queries** — compare two companies side by side
+- 📉 **Trend analysis** — year-over-year growth and historical trends
+- 🎨 **Clean UI** — professional dark-header design with sidebar quick-access buttons
+
+---
+
+## 🗂️ Project Structure
+
+```
+gfc-financial-ai/
+│
+├── app.py                  # Flask backend — routes and API
+├── chatbot_engine.py       # Core logic — NLP parsing, data lookup, chart builders
+├── GFC_Financial_Data.csv  # Source data (SEC 10-K filings)
+│
+└── templates/
+    └── index.html          # Frontend — chat UI, Chart.js, popup modal
+```
+
+---
+
+## 📦 Requirements
+
+- Python 3.8+
+- Flask
+- pandas
+
+---
+
+## 🚀 Local Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/gfc-financial-ai.git
+cd gfc-financial-ai
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Mac / Linux
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install flask pandas
+```
+
+### 4. Add your data file
+
+Place `GFC_Financial_Data.csv` in the root folder. The CSV must have these columns:
+
+| Column | Example |
+|--------|---------|
+| Company | Microsoft |
+| Fiscal Year | FY2024 |
+| Total Revenue ($M) | 245122 |
+| Net Income ($M) | 88136 |
+| Total Assets ($M) | 512163 |
+| Total Liabilities ($M) | 285866 |
+| CF from Operations ($M) | 118548 |
+
+> ⚠️ The CSV uses `skiprows=3` — make sure your file has 3 header rows before the data, matching the original format.
+
+### 5. Run the app
+
+```bash
+python app.py
+```
+
+Open your browser at: **http://localhost:5000**
+
+---
+
+## 💬 Sample Questions
+
+| Type | Example |
+|------|---------|
+| Simple lookup | `What was Apple revenue in 2024?` |
+| Trend / Graph | `Show me Microsoft net income graph` |
+| Comparison | `Compare Apple and Tesla revenue in 2024` |
+| Growth analysis | `Did Tesla assets grow in 2025?` |
+| Historical | `Microsoft cash flow trend over all years` |
+
+**Supported metrics:** revenue · net income · assets · liabilities · cash flow
+
+**Supported companies & years:**
+- Apple — FY2023 to FY2025
+- Microsoft — FY2022 to FY2025
+- Tesla — FY2022 to FY2025
+
+---
+
+## 🌐 Free Deployment Guide
+
+### ✅ Option 1 — Render (Recommended, easiest)
+
+1. Push your project to GitHub
+2. Go to [render.com](https://render.com) → **New → Web Service**
+3. Connect your GitHub repo
+4. Set these fields:
+   - **Build Command:** `pip install flask pandas`
+   - **Start Command:** `gunicorn app:app`
+5. Click **Deploy** — your app will be live at a free `onrender.com` URL
+
+> Install gunicorn first: `pip install gunicorn` and add it to `requirements.txt`
+
+---
+
+### ✅ Option 2 — Railway
+
+1. Go to [railway.app](https://railway.app) → **New Project → Deploy from GitHub**
+2. Connect your repo
+3. Railway auto-detects Flask — just set the start command:
+   ```
+   gunicorn app:app
+   ```
+4. Done — free tier gives you 500 hours/month
+
+---
+
+### ✅ Option 3 — PythonAnywhere (simplest for beginners)
+
+1. Sign up free at [pythonanywhere.com](https://pythonanywhere.com)
+2. Go to **Files** → upload all your project files
+3. Open a **Bash console** and run:
+   ```bash
+   pip install flask pandas --user
+   ```
+4. Go to **Web** → **Add a new web app** → choose **Flask**
+5. Set the source file to `app.py`
+6. Click **Reload** — your app is live at `yourusername.pythonanywhere.com`
+
+---
+
+### ✅ Option 4 — Hugging Face Spaces (with Docker)
+
+1. Create a new Space at [huggingface.co/spaces](https://huggingface.co/spaces)
+2. Choose **Docker** as the SDK
+3. Add a `Dockerfile`:
+
+```dockerfile
+FROM python:3.10-slim
+WORKDIR /app
+COPY . .
+RUN pip install flask pandas gunicorn
+EXPOSE 7860
+CMD ["gunicorn", "--bind", "0.0.0.0:7860", "app:app"]
+```
+
+4. Push your files — it deploys automatically for free
+
+---
+
+## 📋 requirements.txt
+
+Create this file in your root folder for deployment:
+
+```
+flask
+pandas
+gunicorn
+```
+
+---
+
+## 📌 Notes
+
+- The app reads `GFC_Financial_Data.csv` from the **root directory** at startup
+- Charts are rendered client-side using **Chart.js 4.4** (no server load)
+- All chart popups are fully interactive — hover for tooltips, click legend to toggle datasets
+- The dashboard panel is hidden by default; all charts appear in the popup modal
+
+---
+
+## 📄 License
+
+This project is for educational and demonstration purposes using publicly available SEC EDGAR 10-K filing data.

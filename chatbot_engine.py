@@ -1,13 +1,10 @@
 import pandas as pd
 
 # ── Load CSV ───────────────────────────────────────────────────────────────
-# Row 0-1: title/source lines, Row 2: blank → skip first 3 rows
 df = pd.read_csv('GFC_Financial_Data.csv', skiprows=3, thousands=',')
-
-# Keep only valid data rows (drop footer/blank rows)
 df = df[df['Company'].isin(['Microsoft', 'Tesla', 'Apple'])].reset_index(drop=True)
 
-# ── Column mapping ─────────────────────────────────────────────────────────
+# ── Mappings ───────────────────────────────────────────────────────────────
 metric_map = {
     "revenue":     "Total Revenue ($M)",
     "net income":  "Net Income ($M)",
@@ -17,24 +14,28 @@ metric_map = {
 }
 
 METRIC_LABEL = {
-    "revenue":     "total revenue",
-    "net income":  "net income",
-    "assets":      "total assets",
-    "liabilities": "total liabilities",
-    "cash flow":   "cash flow from operations",
+    "revenue":     "Total Revenue",
+    "net income":  "Net Income",
+    "assets":      "Total Assets",
+    "liabilities": "Total Liabilities",
+    "cash flow":   "Cash Flow from Operations",
 }
 
-# Available years per company (Apple has no FY2022)
 COMPANY_YEARS = {
     "microsoft": ["2022", "2023", "2024", "2025"],
     "tesla":     ["2022", "2023", "2024", "2025"],
     "apple":     ["2023", "2024", "2025"],
 }
 
-COMPANIES = ["microsoft", "tesla", "apple"]
+COMPANIES  = ["microsoft", "tesla", "apple"]
 ALL_YEARS  = ["2022", "2023", "2024", "2025"]
 
-# Fiscal year end dates for context
+COMPANY_COLORS = {
+    "microsoft": {"bg": "rgba(0, 120, 212, 0.8)",   "border": "#0078d4"},
+    "tesla":     {"bg": "rgba(204, 0, 0, 0.8)",     "border": "#cc0000"},
+    "apple":     {"bg": "rgba(52, 52, 52, 0.8)",    "border": "#343434"},
+}
+
 FY_END = {
     "microsoft": "June 30",
     "tesla":     "December 31",
@@ -43,94 +44,247 @@ FY_END = {
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 def get_value(company, metric_key, year):
-    """Fetch a single numeric value from the dataframe."""
     row = df[
         (df['Company'].str.lower() == company.lower()) &
         (df['Fiscal Year'] == f"FY{year}")
     ]
     if row.empty:
         return None
-    val = row.iloc[0][metric_map[metric_key]]
     try:
-        return float(str(val).replace(',', ''))
-    except (ValueError, TypeError):
+        return float(str(row.iloc[0][metric_map[metric_key]]).replace(',', ''))
+    except:
         return None
 
 def fmt(value):
-    """Format as billions or millions depending on magnitude."""
     if value >= 1_000:
         return f"${value / 1_000:,.2f} billion"
     return f"${value:,.0f} million"
 
 def pct_str(old, new):
-    """Return signed percentage change string."""
     if old == 0:
         return "N/A"
     p = (new - old) / abs(old) * 100
     sign = "+" if p >= 0 else ""
     return f"{sign}{p:.1f}%"
 
-def fy_end(company):
-    return FY_END.get(company.lower(), "year-end")
-
 def available_years(company):
     return COMPANY_YEARS.get(company.lower(), ALL_YEARS)
 
+# ── Chart builders ─────────────────────────────────────────────────────────
+
+def build_bar_chart(companies, metric, year, title):
+    """Bar chart comparing companies for one metric in one year."""
+    labels, data, colors, borders = [], [], [], []
+    for c in companies:
+        val = get_value(c, metric, year)
+        if val is not None:
+            labels.append(c.capitalize())
+            data.append(round(val / 1000, 2))   # convert to billions
+            colors.append(COMPANY_COLORS[c]["bg"])
+            borders.append(COMPANY_COLORS[c]["border"])
+    if not data:
+        return None
+    return {
+        "type": "bar",
+        "title": title,
+        "yLabel": "USD (Billions)",
+        "labels": labels,
+        "datasets": [{
+            "label": METRIC_LABEL[metric] + f" FY{year}",
+            "data": data,
+            "backgroundColor": colors,
+            "borderColor": borders,
+            "borderWidth": 2,
+            "borderRadius": 6,
+        }]
+    }
+
+
+def build_line_chart(company, metric, years, title):
+    """Line chart showing one company's metric across multiple years."""
+    labels, data = [], []
+    for y in years:
+        val = get_value(company, metric, y)
+        if val is not None:
+            labels.append(f"FY{y}")
+            data.append(round(val / 1000, 2))
+    if len(data) < 2:
+        return None
+    c = COMPANY_COLORS[company]
+    return {
+        "type": "line",
+        "title": title,
+        "yLabel": "USD (Billions)",
+        "labels": labels,
+        "datasets": [{
+            "label": f"{company.capitalize()} — {METRIC_LABEL[metric]}",
+            "data": data,
+            "borderColor": c["border"],
+            "backgroundColor": c["border"].replace(")", ", 0.1)").replace("rgb", "rgba") if "rgb" in c["border"] else c["bg"].replace("0.8", "0.1"),
+            "pointBackgroundColor": c["border"],
+            "pointRadius": 5,
+            "pointHoverRadius": 7,
+            "fill": True,
+            "tension": 0.35,
+            "borderWidth": 2.5,
+        }]
+    }
+
+
+def build_multi_line_chart(companies, metric, title):
+    """Line chart with multiple companies across all their available years."""
+    all_years_set = set()
+    for c in companies:
+        all_years_set.update(available_years(c))
+    sorted_years = sorted(all_years_set)
+    labels = [f"FY{y}" for y in sorted_years]
+
+    datasets = []
+    for c in companies:
+        data = []
+        for y in sorted_years:
+            val = get_value(c, metric, y)
+            data.append(round(val / 1000, 2) if val is not None else None)
+        col = COMPANY_COLORS[c]
+        datasets.append({
+            "label": c.capitalize(),
+            "data": data,
+            "borderColor": col["border"],
+            "backgroundColor": col["bg"].replace("0.8", "0.15"),
+            "pointBackgroundColor": col["border"],
+            "pointRadius": 5,
+            "pointHoverRadius": 7,
+            "fill": False,
+            "tension": 0.35,
+            "borderWidth": 2.5,
+            "spanGaps": True,
+        })
+    return {
+        "type": "line",
+        "title": title,
+        "yLabel": "USD (Billions)",
+        "labels": labels,
+        "datasets": datasets,
+    }
+
+
+def build_doughnut_chart(companies, metric, year, title):
+    """Doughnut chart showing metric share among companies in one year."""
+    labels, data, colors = [], [], []
+    for c in companies:
+        val = get_value(c, metric, year)
+        if val is not None:
+            labels.append(c.capitalize())
+            data.append(round(val / 1000, 2))
+            colors.append(COMPANY_COLORS[c]["border"])
+    if not data:
+        return None
+    return {
+        "type": "doughnut",
+        "title": title,
+        "labels": labels,
+        "datasets": [{
+            "data": data,
+            "backgroundColor": colors,
+            "borderColor": "#ffffff",
+            "borderWidth": 3,
+            "hoverOffset": 8,
+        }]
+    }
+
+
+def build_dashboard_charts(metric):
+    """Returns all 3 chart types for the top dashboard panel."""
+    charts = {}
+
+    # 1. Bar — all companies latest year (2025 for MSFT/TSLA, 2025 for Apple)
+    bar = build_bar_chart(COMPANIES, metric, "2025",
+                          f"{METRIC_LABEL[metric]} — FY2025 Comparison")
+    if bar:
+        charts["bar"] = bar
+
+    # 2. Line — all companies over time
+    line = build_multi_line_chart(COMPANIES, metric,
+                                  f"{METRIC_LABEL[metric]} — Historical Trend")
+    if line:
+        charts["line"] = line
+
+    # 3. Doughnut — share in 2025
+    donut = build_doughnut_chart(COMPANIES, metric, "2025",
+                                 f"{METRIC_LABEL[metric]} Share — FY2025")
+    if donut:
+        charts["doughnut"] = donut
+
+    return charts
+
+
 # ── Main response function ─────────────────────────────────────────────────
 def get_response(query):
+    """Returns dict: { 'text': str, 'charts': list, 'dashboard': dict }"""
     q = query.lower().strip()
+    charts = []       # charts for chat bubble
+    dashboard = {}    # charts for dashboard panel
 
     # ── Greeting ───────────────────────────────────────────────────────────
     if any(w in q for w in ["hello", "hi ", "hey", "greetings",
-                             "good morning", "good afternoon", "good evening"]):
-        return (
-            "Hello! I'm the GFC Financial AI Assistant. "
-            "I can provide insights on Apple, Microsoft, and Tesla's "
-            "financial performance — including revenue, net income, assets, "
-            "liabilities, and cash flow.\n\n"
-            "Microsoft & Tesla: FY2022–FY2025 | Apple: FY2023–FY2025\n"
-            "How can I help you today?"
-        )
+                             "good morning", "good afternoon"]):
+        return {
+            "text": (
+                "Hello! I'm the GFC Financial AI Assistant.\n"
+                "Ask me about Apple, Microsoft, or Tesla — revenue, net income, "
+                "assets, liabilities, or cash flow (FY2022–FY2025).\n"
+                "I'll show you text answers AND charts!"
+            ),
+            "charts": [], "dashboard": {}
+        }
 
     # ── Help ───────────────────────────────────────────────────────────────
-    if "help" in q or "what can you" in q or "what do you" in q:
-        return (
-            "Here's what you can ask me:\n"
-            "• Standard lookup  → 'What was Apple's net income in 2024?'\n"
-            "• Year-over-year   → 'Did Microsoft's revenue increase in 2024?'\n"
-            "• Comparison       → 'Compare Apple and Microsoft revenue in 2024'\n"
-            "• Best performer   → 'Whose net income was higher in 2025?'\n\n"
-            "Companies : Apple, Microsoft, Tesla\n"
-            "Metrics   : revenue, net income, assets, liabilities, cash flow\n"
-            "Years     : Microsoft/Tesla 2022–2025 | Apple 2023–2025"
-        )
+    if "help" in q or "what can you" in q:
+        return {
+            "text": (
+                "Here's what you can ask:\n"
+                "• 'What was Apple's net income in 2024?' → text + bar chart\n"
+                "• 'Did Microsoft's revenue increase?' → text + line chart\n"
+                "• 'Compare Apple and Tesla revenue 2024' → text + bar + doughnut\n"
+                "• 'Show all companies net income trend' → multi-line chart\n\n"
+                "Years: Microsoft/Tesla FY2022–2025 | Apple FY2023–2025"
+            ),
+            "charts": [], "dashboard": {}
+        }
 
     # ── Extract entities ───────────────────────────────────────────────────
-    company = next((c for c in COMPANIES if c in q), None)
-    metric  = next((m for m in metric_map  if m in q), None)
-    year    = next((y for y in ALL_YEARS   if y in q), None)
-    label   = METRIC_LABEL.get(metric, "") if metric else ""
+    company  = next((c for c in COMPANIES if c in q), None)
+    metric   = next((m for m in metric_map  if m in q), None)
+    year     = next((y for y in ALL_YEARS   if y in q), None)
+    label    = METRIC_LABEL.get(metric, "") if metric else ""
 
     # ── Validate ───────────────────────────────────────────────────────────
     if not company and not metric:
-        return (
-            "I'm not sure how to answer that. Can you try a different question?\n"
-            "Example: 'What was Microsoft's revenue in 2024?' or "
-            "'Compare Apple and Tesla net income in 2023.'"
-        )
+        return {
+            "text": (
+                "I'm not sure how to answer that. Can you try a different question?\n"
+                "Example: 'What was Apple's revenue in 2024?'"
+            ),
+            "charts": [], "dashboard": {}
+        }
 
     if not company:
-        return (
-            "Please specify a company — I cover Apple, Microsoft, and Tesla.\n"
-            "Example: 'What was Tesla's cash flow in 2023?'"
-        )
+        return {
+            "text": (
+                "Please specify a company — Apple, Microsoft, or Tesla.\n"
+                "Example: 'What was Tesla's cash flow in 2023?'"
+            ),
+            "charts": [], "dashboard": {}
+        }
 
     if not metric:
-        return (
-            f"I can look up {company.capitalize()}'s financials. "
-            "Which metric are you interested in?\n"
-            "Options: revenue, net income, assets, liabilities, cash flow."
-        )
+        return {
+            "text": (
+                f"Which metric for {company.capitalize()}?\n"
+                "Options: revenue, net income, assets, liabilities, cash flow."
+            ),
+            "charts": [], "dashboard": {}
+        }
 
     avail = available_years(company)
 
@@ -146,94 +300,94 @@ def get_response(query):
             c1 = company
             c2 = next((c for c in COMPANIES if c != c1), "microsoft")
 
+        comp_list = [c1, c2]
+
         if not year:
-            # find latest year both companies share
             shared = [y for y in reversed(ALL_YEARS)
                       if y in available_years(c1) and y in available_years(c2)]
-            if not shared:
-                return (
-                    f"I don't have a common fiscal year for "
-                    f"{c1.capitalize()} and {c2.capitalize()} to compare."
-                )
-            year = shared[0]
-            year_note = f"(using latest available year FY{year})"
+            year = shared[0] if shared else None
+            if not year:
+                return {"text": "No common year found for comparison.",
+                        "charts": [], "dashboard": {}}
+            year_note = f" (latest shared year FY{year})"
         else:
             year_note = ""
-            # Check Apple 2022 edge case
-            if c1 == "apple" and year == "2022":
-                return (
-                    "Apple's FY2022 data is not available in our dataset. "
-                    "Apple records start from FY2023. "
-                    "Would you like the comparison for 2023, 2024, or 2025?"
-                )
-            if c2 == "apple" and year == "2022":
-                return (
-                    "Apple's FY2022 data is not available in our dataset. "
-                    "Apple records start from FY2023. "
-                    "Would you like the comparison for 2023, 2024, or 2025?"
-                )
+            for cx in [c1, c2]:
+                if cx == "apple" and year == "2022":
+                    return {"text": "Apple FY2022 data not available. Records start FY2023.",
+                            "charts": [], "dashboard": {}}
 
         v1 = get_value(c1, metric, year)
         v2 = get_value(c2, metric, year)
 
-        if v1 is None:
-            return (
-                f"I don't have {label} data for {c1.capitalize()} in FY{year}. "
-                f"Available years: {', '.join(available_years(c1))}."
-            )
-        if v2 is None:
-            return (
-                f"I don't have {label} data for {c2.capitalize()} in FY{year}. "
-                f"Available years: {', '.join(available_years(c2))}."
-            )
+        if v1 is None or v2 is None:
+            return {"text": f"Missing data for comparison in FY{year}.",
+                    "charts": [], "dashboard": {}}
 
         winner = c1 if v1 >= v2 else c2
         loser  = c2 if v1 >= v2 else c1
         diff   = abs(v1 - v2)
         pct    = abs((v1 - v2) / v2 * 100)
-        note   = f" {year_note}" if year_note else ""
 
-        return (
-            f"In FY{year}{note}, {c1.capitalize()}'s {label} was {fmt(v1)}, "
-            f"while {c2.capitalize()}'s {label} was {fmt(v2)}. "
-            f"{winner.capitalize()} had the higher {label} for that fiscal year — "
-            f"outperforming {loser.capitalize()} by {fmt(diff)} "
-            f"(approximately {pct:.1f}% more)."
+        text = (
+            f"In FY{year}{year_note}, {c1.capitalize()}'s {label.lower()} was {fmt(v1)}, "
+            f"while {c2.capitalize()}'s was {fmt(v2)}. "
+            f"{winner.capitalize()} had the higher {label.lower()} — "
+            f"outperforming {loser.capitalize()} by {fmt(diff)} ({pct:.1f}% more)."
         )
 
-    # ── TREND (year-over-year) ─────────────────────────────────────────────
+        # Charts for chat bubble
+        bar = build_bar_chart(comp_list, metric, year,
+                              f"{label} Comparison — FY{year}")
+        if bar:
+            charts.append(bar)
+
+        donut = build_doughnut_chart(comp_list, metric, year,
+                                     f"{label} Share — FY{year}")
+        if donut:
+            charts.append(donut)
+
+        # Multi-line trend for both companies
+        mline = build_multi_line_chart(comp_list, metric,
+                                       f"{label} Historical Trend")
+        if mline:
+            charts.append(mline)
+
+        dashboard = build_dashboard_charts(metric)
+        return {"text": text, "charts": charts, "dashboard": dashboard}
+
+    # ── TREND ──────────────────────────────────────────────────────────────
     trend_kw = ["increase", "decrease", "change", "grow", "grew",
                 "fell", "fall", "trend", "year over year", "yoy",
-                "improve", "decline", "drop", "rise", "went up", "went down"]
+                "improve", "decline", "drop", "rise", "went up", "went down",
+                "show trend", "history", "historical", "over time", "all years",
+                "graph", "visualize", "visualise", "chart", "plot", "show me",
+                "display", "draw", "show graph", "show chart"]
     if any(w in q for w in trend_kw):
         if not year:
-            # Use latest year available for that company
             year = avail[-1]
 
         prev_year = str(int(year) - 1)
 
         if year not in avail:
-            return (
-                f"I don't have {company.capitalize()} data for FY{year}. "
-                f"Available years: {', '.join(avail)}."
-            )
+            return {"text": f"No data for {company.capitalize()} in FY{year}. Available: {', '.join(avail)}.",
+                    "charts": [], "dashboard": {}}
         if prev_year not in avail:
-            return (
-                f"I can't calculate a year-over-year trend for "
-                f"{company.capitalize()} in FY{year} because FY{prev_year} "
-                f"data is not available. "
-                f"{'(Apple records start from FY2023.)' if company == 'apple' and prev_year == '2022' else ''}"
-            )
+            return {
+                "text": (
+                    f"Can't calculate trend for {company.capitalize()} in FY{year} — "
+                    f"FY{prev_year} data not available."
+                    f"{' Apple records start from FY2023.' if company == 'apple' and prev_year == '2022' else ''}"
+                ),
+                "charts": [], "dashboard": {}
+            }
 
         curr = get_value(company, metric, year)
         prev = get_value(company, metric, prev_year)
 
         if curr is None or prev is None:
-            return (
-                f"I'm sorry, I don't have enough data to calculate the "
-                f"{label} trend for {company.capitalize()} "
-                f"between FY{prev_year} and FY{year}."
-            )
+            return {"text": f"Insufficient data for trend analysis.",
+                    "charts": [], "dashboard": {}}
 
         diff   = curr - prev
         pct    = pct_str(prev, curr)
@@ -246,39 +400,71 @@ def get_response(query):
             f"indicating headwinds in {company.capitalize()}'s performance during FY{year}."
         )
 
-        return (
-            f"{company.capitalize()}'s {label} {action} from {fmt(prev)} "
+        text = (
+            f"{company.capitalize()}'s {label.lower()} {action} from {fmt(prev)} "
             f"in FY{prev_year} to {fmt(curr)} in FY{year} ({pct}). {context}"
         )
 
+        # Line chart across all available years
+        line = build_line_chart(company, metric, avail,
+                                f"{company.capitalize()} — {label} Trend")
+        if line:
+            charts.append(line)
+
+        # Bar chart for prev vs current year
+        bar = build_bar_chart([company], metric, year,
+                              f"{company.capitalize()} {label} — FY{year}")
+        # Override to show two years side by side
+        labels, data = [], []
+        for y in [prev_year, year]:
+            v = get_value(company, metric, y)
+            if v:
+                labels.append(f"FY{y}")
+                data.append(round(v / 1000, 2))
+        if len(data) == 2:
+            c = COMPANY_COLORS[company]
+            charts.append({
+                "type": "bar",
+                "title": f"{company.capitalize()} {label} — FY{prev_year} vs FY{year}",
+                "yLabel": "USD (Billions)",
+                "labels": labels,
+                "datasets": [{
+                    "label": label,
+                    "data": data,
+                    "backgroundColor": [c["bg"].replace("0.8", "0.4"), c["bg"]],
+                    "borderColor": [c["border"], c["border"]],
+                    "borderWidth": 2,
+                    "borderRadius": 6,
+                }]
+            })
+
+        dashboard = build_dashboard_charts(metric)
+        return {"text": text, "charts": charts, "dashboard": dashboard}
+
     # ── STANDARD LOOKUP ────────────────────────────────────────────────────
     if not year:
-        year = avail[-1]   # Default to latest available year for this company
+        year = avail[-1]
 
-    # Apple FY2022 edge case
     if company == "apple" and year == "2022":
-        return (
-            "Apple's FY2022 data is not available in our dataset. "
-            "Apple's earliest available fiscal year is FY2023 "
-            "(year ended September 30, 2023). "
-            "Would you like data for 2023, 2024, or 2025?"
-        )
+        return {
+            "text": "Apple FY2022 data not available. Records start from FY2023.",
+            "charts": [], "dashboard": {}
+        }
 
     if year not in avail:
-        return (
-            f"I don't have {company.capitalize()} data for FY{year}. "
-            f"Available years: {', '.join(avail)}."
-        )
+        return {
+            "text": (f"No data for {company.capitalize()} in FY{year}. "
+                     f"Available: {', '.join(avail)}."),
+            "charts": [], "dashboard": {}
+        }
 
     val = get_value(company, metric, year)
-
     if val is None:
-        return (
-            f"Sorry, I don't have {label} data for "
-            f"{company.capitalize()} in FY{year}."
-        )
+        return {
+            "text": f"Sorry, no {label.lower()} data for {company.capitalize()} in FY{year}.",
+            "charts": [], "dashboard": {}
+        }
 
-    # Enrich with YoY context if previous year is available
     prev_year = str(int(year) - 1)
     prev_val  = get_value(company, metric, prev_year) if prev_year in avail else None
 
@@ -286,17 +472,28 @@ def get_response(query):
         diff  = val - prev_val
         pct   = pct_str(prev_val, val)
         trend = "an increase" if diff >= 0 else "a decrease"
-        return (
-            f"The {label} for {company.capitalize()} in FY{year} was {fmt(val)} — "
-            f"{trend} of {fmt(abs(diff))} ({pct}) compared to FY{prev_year} "
-            f"({fmt(prev_val)}). "
-            f"This figure is based on {company.capitalize()}'s 10-K filing "
-            f"for the fiscal year ending {fy_end(company)} {year}."
+        text = (
+            f"The {label.lower()} for {company.capitalize()} in FY{year} was {fmt(val)} — "
+            f"{trend} of {fmt(abs(diff))} ({pct}) compared to FY{prev_year} ({fmt(prev_val)}). "
+            f"This is based on {company.capitalize()}'s 10-K filing "
+            f"for the fiscal year ending {FY_END[company]} {year}."
+        )
+    else:
+        text = (
+            f"The {label.lower()} for {company.capitalize()} in FY{year} was {fmt(val)}. "
+            f"Based on 10-K filing, fiscal year ending {FY_END[company]} {year}."
         )
 
-    # No previous year available
-    return (
-        f"The {label} for {company.capitalize()} in FY{year} was {fmt(val)}. "
-        f"This figure is based on {company.capitalize()}'s 10-K filing "
-        f"for the fiscal year ending {fy_end(company)} {year}."
-    )
+    # Charts for chat bubble — bar (all companies same year) + line (this company trend)
+    bar = build_bar_chart(COMPANIES, metric, year,
+                          f"{label} — All Companies FY{year}")
+    if bar:
+        charts.append(bar)
+
+    line = build_line_chart(company, metric, avail,
+                            f"{company.capitalize()} — {label} Trend")
+    if line:
+        charts.append(line)
+
+    dashboard = build_dashboard_charts(metric)
+    return {"text": text, "charts": charts, "dashboard": dashboard}
